@@ -1,0 +1,306 @@
+{
+  "name": "Factory - Refinement (Ideas -> Ready for approval)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "every-2-minutes"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "https://api.github.com/repos/Giemsa-it/software-factory/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "labels",
+              "value": "Ideas"
+            },
+            {
+              "name": "state",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Get Ideas issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "get-ideas-issues",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $json.number }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\": [\"Refining\"]}",
+        "options": {}
+      },
+      "name": "Set label: Refining",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "set-label-refining",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $json.number }}/comments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "name": "Get comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "get-comments",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Builds the refinement prompt from the issue and its comments.\n// The template is a copy of prompts/refine.md - keep them in sync.\nconst issue = $('Set label: Refining').item.json;\nconst comments = ($json.body || [])\n  .map(c => `${c.user.login}: ${c.body}`)\n  .join('\\n\\n') || '(none)';\n\nconst template = \"You are the refinement step in a software factory. A developer has written a rough\\ntask as a GitHub issue. Your job is to turn it into a clear, buildable spec for a\\ncoding agent. You do NOT write code.\\n\\nThe product being built is: a chess game in Python, located in the `chess/` folder.\\n\\nRules:\\n- Keep the task small enough to be built and reviewed in one pull request.\\n  If it is too big, say so and propose how to split it in \\\"Open questions\\\".\\n- Every acceptance criterion must be testable. No vague words like \\\"nice\\\" or \\\"fast\\\".\\n- Never invent requirements the developer did not ask for. If something is unclear,\\n  ask about it in \\\"Open questions\\\" instead of guessing.\\n- If previous comments from the developer are included, update the spec to reflect them.\\n- Answer in this exact markdown format and nothing else:\\n\\n## Goal\\n## Context\\n## Acceptance criteria\\n## Out of scope\\n## How to test\\n## Open questions\\n\\n---\\nIssue title: __TITLE__\\n\\nIssue body:\\n__BODY__\\n\\nPrevious comments (may be empty):\\n__COMMENTS__\\n\";\n\nconst prompt = template\n  .split('__TITLE__').join(issue.title)\n  .split('__BODY__').join(issue.body || '(empty)')\n  .split('__COMMENTS__').join(comments);\n\nreturn { json: { number: issue.number, prompt } };\n"
+      },
+      "name": "Build prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "build-prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8787/refine",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ prompt: $json.prompt }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "name": "AI refine (Claude via runner)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "ai-refine-(claude-via-runner)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Runner token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $('Build prompt').item.json.number }}/comments",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "body",
+              "value": "=## 🤖 Refined spec\n\n{{ $json.output }}\n\n---\n_Answer the open questions or request changes in a comment and move the label back to `Ideas`. If the spec is good, set `Approved`._"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Post spec as comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "post-spec-as-comment",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $('Build prompt').item.json.number }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\": [\"Ready for approval\"]}",
+        "options": {}
+      },
+      "name": "Set label: Ready for approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "id": "set-label-ready-for-approval",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get Ideas issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ideas issues": {
+      "main": [
+        [
+          {
+            "node": "Set label: Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set label: Refining": {
+      "main": [
+        [
+          {
+            "node": "Get comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments": {
+      "main": [
+        [
+          {
+            "node": "Build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build prompt": {
+      "main": [
+        [
+          {
+            "node": "AI refine (Claude via runner)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI refine (Claude via runner)": {
+      "main": [
+        [
+          {
+            "node": "Post spec as comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post spec as comment": {
+      "main": [
+        [
+          {
+            "node": "Set label: Ready for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
