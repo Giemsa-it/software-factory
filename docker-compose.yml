@@ -1,0 +1,17 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Europe/Copenhagen
+      - TZ=Europe/Copenhagen
+    volumes:
+      - n8n_data:/home/node/.n8n
+    extra_hosts:
+      # Lets n8n reach the runner on your machine via http://host.docker.internal:<port>
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  n8n_data:
