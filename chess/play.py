@@ -1,19 +1,23 @@
-"""Interactive play in the terminal: type moves like "e2 e4". Run with `python -m chess.play`."""
-from chess.board import FILES, starting_position
-from chess.move import MoveError, apply_command
+"""Interactive play in the terminal: type moves like "e2 e4". Run with `python -m chess`."""
+from chess.board import render_board_with_coordinates
+from chess.game import Game
+from chess.move import MoveError
 
 
 def render(board):
     """Return board with ranks 8-1 on the left and files a-h below it."""
-    ranked = [f"{8 - i} {' '.join(row)}" for i, row in enumerate(board)]
-    return "\n".join(ranked + ["  " + " ".join(FILES)])
+    return render_board_with_coordinates(board)
 
 
 def play(read=input, write=print):
-    """Read moves until 'quit' or end of input, printing the board after each move."""
-    board = starting_position()
-    write(render(board))
+    """Read moves until 'quit' or end of input, printing the board after each move.
+
+    Before each move prompt, prints whose turn it is.
+    """
+    game = Game()
+    write(render(game.board))
     while True:
+        write(game.turn_text())
         try:
             command = read("Move (e.g. e2 e4, 'quit' to stop): ")
         except EOFError:
@@ -21,11 +25,11 @@ def play(read=input, write=print):
         if command == "quit":
             return
         try:
-            apply_command(board, command)
+            game.move(command)
         except MoveError as error:
             write(str(error))
             continue
-        write(render(board))
+        write(render(game.board))
 
 
 if __name__ == "__main__":

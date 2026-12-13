@@ -62,8 +62,11 @@ def test_python_m_chess_prints_board_and_exits_0():
     result = subprocess.run(
         [sys.executable, "-m", "chess"],
         cwd=REPO_ROOT,
+        input="",
         capture_output=True,
         text=True,
+        timeout=10,
     )
     assert result.returncode == 0
-    assert result.stdout == render_board_with_coordinates() + "\n"
+    assert result.stdout.startswith(render_board_with_coordinates() + "\n")
+    assert "White to move" in result.stdout
