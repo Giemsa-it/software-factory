@@ -1,6 +1,7 @@
 """Game state: the board and whose turn it is."""
 from chess.board import starting_position
-from chess.move import apply_command
+from chess.move import move_piece, parse_command
+from chess.rules import check_move
 
 WHITE = "white"
 BLACK = "black"
@@ -16,9 +17,12 @@ class Game:
     def move(self, command):
         """Make the move and switch the turn.
 
-        Raises MoveError, without changing the board or the turn, if the move is invalid.
+        Raises MoveError, without changing the board or the turn, if the move is invalid
+        or illegal (IllegalMoveError).
         """
-        apply_command(self.board, command)
+        source, target = parse_command(command)
+        check_move(self.board, source, target)
+        move_piece(self.board, source, target)
         self.turn = BLACK if self.turn == WHITE else WHITE
 
     def turn_text(self):
