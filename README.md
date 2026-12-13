@@ -23,8 +23,19 @@ pull request. Nothing is merged without my review.
 
 Only I set `Approved`. One task is built at a time. Branch name: `issue-N`.
 
+## How it runs
+
+| Workflow / script | What it does |
+|---|---|
+| `n8n/workflows/refinement.json` | `Ideas` → AI writes a spec → `Ready for approval` |
+| `n8n/workflows/start-builds.json` | If the runner is free, starts the oldest `Approved` issue (Basic B) |
+| `scripts/build-issue.sh N` | Runs the coding agent on issue N and opens a PR (can also be run by hand = Basic A) |
+| `n8n/workflows/pr-followup.json` | Merged PR closes the issue → `Done` |
+| `runner/server.py` | HTTP server n8n calls: `/refine`, `/run`, `/status`. One build at a time, 30-minute limit |
+
 ## Getting started
 
-1. `docker compose up -d` (n8n on http://localhost:5678)
+1. Start n8n (http://localhost:5678)
 2. `./scripts/create-labels.sh <owner>/<repo>`
-3. Import workflows from `n8n/workflows/`
+3. `export FACTORY_TOKEN=<long random string>` and `python3 runner/server.py`
+4. Import the workflows from `n8n/workflows/`, choose credentials, publish

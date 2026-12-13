@@ -1,0 +1,72 @@
+# Factory log – what was built, what went wrong, what changed
+
+Used as raw material for the report's evaluation and reflection sections.
+
+## Architecture as built
+- **GitHub issues + labels as states**: Ideas → Refining → Ready for approval → Approved →
+  Building → (Waiting for you | Stuck) → Your QA → Done. Extra label `Flagged` (Advanced).
+- **n8n (Docker on Mac)**
+  - `refinement.json`: every 2 min, `Ideas` issues → `Refining` → fetch comments →
+    Code node builds the prompt → runner `/refine` → post "🤖 Refined spec" → `Ready for approval`.
+  - `pr-followup.json`: every 2 min, closed issues with `Your QA` → `Done`.
+- **Runner** (`runner/server.py`): small Python HTTP server. `/refine` runs `claude -p` in an
+  empty temp folder. Protected by an `X-Factory-Token` header. Removes `ANTHROPIC_API_KEY`
+  so the Claude Pro subscription is used.
+- **Model choice**: Claude Pro has no API key, so the AI step calls Claude Code (`claude -p`)
+  through the runner. The prompt itself lives in n8n (Code node), copy in `prompts/refine.md`.
+- **Basic A**: `scripts/build-issue.sh N`, started by me. Checks `Approved` + clean working tree →
+  branch `issue-N` → `Building` → `claude -p` with issue + comments → reads `STATUS:` line →
+  DONE: commit, push, open PR, `Your QA` · QUESTION: comment, `Waiting for you` ·
+  STUCK: comment with output, `Stuck`. The agent may only edit files and run python/pytest/ls/cat/
+  git status/git diff. Only the script does git work; only I merge.
+- **CLAUDE.md**: ask instead of guessing, don't touch existing tests or `.github/`, write and run
+  tests, don't commit/push, end with a STATUS line. Later added: exact test command.
+
+## Setup problems
+- n8n → runner failed with "bad or missing X-Factory-Token" several times. Likely cause: an old
+  runner still running in the background with a different token. Fixed by killing whatever
+  listened on port 8787 and restarting with one known token.
+- When the AI step failed, the issue was left in `Refining` (the workflow only picks up `Ideas`)
+  and had to be reset by hand. Weakness: no error branch.
+- n8n auto-selected the wrong credential on the GitHub nodes.
+- `.DS_Store` files had been committed; removed and `.gitignore` added.
+
+## Tasks run through the factory (13 Dec)
+| Issue | Task | PR | What happened |
+|---|---|---|---|
+| #1 | Draw a chess board in the terminal | #2 | 1 question (module/function name, start command) because the spec's open questions were unanswered when approved. Then DONE. 9 tests. |
+| #3 | Show coordinates | #7 | 1 question: the task would break an existing test, so the agent asked (CLAUDE.md rule worked). Allowed to change one assertion; it changed only that. 14 tests. |
+| #4 | Move a piece with a command | #8 | DONE first time (open questions answered before approval). Added a new entry point `python -m chess.play` instead of changing `python -m chess`; duplicated the render function. 43 tests. |
+| #5 | White and black take turns | #9 | I added extra requirements in a comment, outside refinement → agent asked to change 2 tests (allowed). Then STUCK twice: (a) ran `python -m pytest` but only `python3` was allowed → allowed `python` and put the exact test command in CLAUDE.md; (b) pytest not installed on the Mac → installed it. Then DONE. 54 tests. |
+| #6 | Pawns move legally | #10 | DONE first time. New `chess/rules.py`, no existing tests changed. 86 tests. Review found a bug: white can move black pieces (not in any spec). |
+
+## Lessons
+- "Ask instead of guessing" and "don't touch tests" worked: 3 relevant questions, the agent never
+  changed a test without permission.
+- Unanswered open questions at approval cost an extra round. Better: answer them before
+  `Approved`, or let the refinement prompt pick defaults.
+- Changing requirements in a comment, outside refinement, caused more interruptions. Better: send
+  the issue back to `Ideas` for a new spec.
+- The agent was only as reliable as its instructions. Without pytest, tasks #1/#3/#4 could not be
+  verified by the agent (they passed when I reviewed them); with an exact test command it honestly
+  reported STUCK. → Argument for the Advanced idea: the runner should run the tests itself.
+- On STUCK the script throws away the agent's work, so the whole task is rebuilt. Future work:
+  keep the work on the branch.
+- The agent builds exactly the spec and nothing more (moving the opponent's pieces) → human QA is
+  still needed and specs must be precise.
+- The agent does not clean up across files (duplicated rendering in #4) unless asked.
+
+## Basic B (added 13 Dec)
+- Runner got `/run` (starts `build-issue.sh` in a background thread, answers 202 at once,
+  409 if busy) and `/status`. Builds over 30 minutes are killed (whole process group, so
+  claude stops too), the issue gets a comment and `Stuck`, and the half-done work is removed.
+- New n8n workflow `start-builds.json`: every 2 min ask the runner `/status` → if not running,
+  get the oldest `Approved` issue → `/run`. One task at a time is enforced by the runner.
+- Design choice: the build script still writes results (labels, comments, PR) to GitHub
+  itself, so n8n schedules and the runner executes. Known weakness: if the build script stops
+  at its safety check (e.g. uncommitted changes), the issue stays `Approved` and n8n retries
+  every 2 minutes.
+
+## Open items
+- Architecture diagram, report (max 5 pages).
+- Replace the temporary runner token with a long random one before submission.
