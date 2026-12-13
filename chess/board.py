@@ -18,17 +18,25 @@ def starting_position():
     ]
 
 
-def render_board():
-    """Return the board as text: 8 lines, squares separated by spaces, white at the bottom."""
-    return "\n".join(" ".join(row) for row in starting_position())
+def render_board(board=None):
+    """Return the board as text: 8 lines, squares separated by spaces, white at the bottom.
+
+    Draws the starting position when no board is given.
+    """
+    if board is None:
+        board = starting_position()
+    return "\n".join(" ".join(row) for row in board)
 
 
 FILES = "abcdefgh"
 
 
-def render_board_with_coordinates():
-    """Return the board with ranks 8-1 on the left and files a-h below it."""
-    rows = render_board().split("\n")
+def render_board_with_coordinates(board=None):
+    """Return the board with ranks 8-1 on the left and files a-h below it.
+
+    Draws the starting position when no board is given.
+    """
+    rows = render_board(board).split("\n")
     ranked = [f"{8 - i} {row}" for i, row in enumerate(rows)]
     files = "  " + " ".join(FILES)
     return "\n".join(ranked + [files])

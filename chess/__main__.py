@@ -1,8 +1,8 @@
-from chess.board import render_board_with_coordinates
+from chess.play import play
 
 
 def main():
-    print(render_board_with_coordinates())
+    play()
 
 
 if __name__ == "__main__":

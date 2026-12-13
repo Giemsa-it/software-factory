@@ -106,10 +106,13 @@ def test_play_moves_and_reports_errors():
     play(read=lambda prompt: next(inputs), write=output.append)
     board = starting_position()
     assert output[0] == render(board)
+    assert output[1] == "White to move"
     apply_command(board, "e2 e4")
-    assert output[1] == render(board)
-    assert "Invalid move" in output[2]
-    assert len(output) == 3
+    assert output[2] == render(board)
+    assert output[3] == "Black to move"
+    assert "Invalid move" in output[4]
+    assert output[5] == "Black to move"
+    assert len(output) == 6
 
 
 def test_python_m_chess_play_stops_at_end_of_input():
