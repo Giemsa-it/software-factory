@@ -1,0 +1,114 @@
+{
+  "name": "Factory - PR follow-up (Your QA -> Done)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "t"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "https://api.github.com/repos/Giemsa-it/software-factory/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "labels",
+              "value": "Your QA"
+            },
+            {
+              "name": "state",
+              "value": "closed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Get closed 'Your QA' issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "g",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $json.number }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\": [\"Done\"]}",
+        "options": {}
+      },
+      "name": "Set label: Done",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get closed 'Your QA' issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get closed 'Your QA' issues": {
+      "main": [
+        [
+          {
+            "node": "Set label: Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
