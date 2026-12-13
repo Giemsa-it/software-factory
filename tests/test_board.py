@@ -5,7 +5,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from chess.board import render_board  # noqa: E402
+from chess.board import render_board, render_board_with_coordinates  # noqa: E402
 
 
 def lines():
@@ -66,4 +66,4 @@ def test_python_m_chess_prints_board_and_exits_0():
         text=True,
     )
     assert result.returncode == 0
-    assert result.stdout == render_board() + "\n"
+    assert result.stdout == render_board_with_coordinates() + "\n"
