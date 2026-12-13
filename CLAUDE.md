@@ -10,6 +10,7 @@ approved spec (Goal, Acceptance criteria, Out of scope, How to test).
   ask your question rather than making assumptions.
 - Do not modify existing tests or anything in `.github/` unless the spec says so.
 - Write tests for new behaviour and run them before finishing.
+  Run the tests with exactly: `python3 -m pytest -q`
 - Do not commit, push or open pull requests - the factory does that.
 
 ## When you finish

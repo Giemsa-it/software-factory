@@ -93,7 +93,7 @@ echo "(this takes a few minutes - output is saved in $LOG_FILE)"
 # --allowedTools               : the only commands the agent may run
 claude -p "$prompt" \
   --permission-mode acceptEdits \
-  --allowedTools "Bash(python3:*)" "Bash(pytest:*)" "Bash(ls:*)" "Bash(cat:*)" \
+  --allowedTools "Bash(python3:*)" "Bash(python:*)" "Bash(pytest:*)" "Bash(ls:*)" "Bash(cat:*)" \
                  "Bash(git status:*)" "Bash(git diff:*)" \
   > "$LOG_FILE" 2>&1 || true      # don't stop the script if Claude fails
 
