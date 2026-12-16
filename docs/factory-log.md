@@ -40,6 +40,11 @@ Used as raw material for the report's evaluation and reflection sections.
 | #5 | White and black take turns | #9 | I added extra requirements in a comment, outside refinement → agent asked to change 2 tests (allowed). Then STUCK twice: (a) ran `python -m pytest` but only `python3` was allowed → allowed `python` and put the exact test command in CLAUDE.md; (b) pytest not installed on the Mac → installed it. Then DONE. 54 tests. |
 | #6 | Pawns move legally | #10 | DONE first time. New `chess/rules.py`, no existing tests changed. 86 tests. Review found a bug: white can move black pieces (not in any spec). |
 
+### Basic B run
+| Issue | Task | PR | What happened |
+|---|---|---|---|
+| #11 | Player may only move own pieces (the bug found in review of #6) | #12 | First fully automatic run: I only set `Approved`, n8n started the runner, the agent built it. First attempt did nothing for ~15 min because the new workflow was not published – an unpublished workflow fails silently. Then DONE. Only `chess/game.py` + a new test file changed. 93 tests. |
+
 ## Lessons
 - "Ask instead of guessing" and "don't touch tests" worked: 3 relevant questions, the agent never
   changed a test without permission.
@@ -54,6 +59,8 @@ Used as raw material for the report's evaluation and reflection sections.
   keep the work on the branch.
 - The agent builds exactly the spec and nothing more (moving the opponent's pieces) → human QA is
   still needed and specs must be precise.
+- Polling has no error signal: an unpublished workflow or a stopped runner just means "nothing
+  happens". A health check / alert would help.
 - The agent does not clean up across files (duplicated rendering in #4) unless asked.
 
 ## Basic B (added 13 Dec)

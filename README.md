@@ -4,6 +4,12 @@ A small software factory: I write a task as a GitHub issue, an AI step in n8n re
 into a spec, I approve it, a coding agent builds it on branch `issue-N`, and I review the
 pull request. Nothing is merged without my review.
 
+## How a task flows through the factory
+
+![One issue travelling through the factory](docs/architecture-flow.gif)
+
+Static version: [docs/architecture.png](docs/architecture.png)
+
 ## Repository layout
 
 | Folder           | Contents                                              |

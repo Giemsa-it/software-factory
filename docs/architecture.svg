@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1010" viewBox="0 0 1400 1010" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .title { font-size: 26px; font-weight: bold; fill: #1a1a1a; }
+      .zone  { font-size: 18px; font-weight: bold; fill: #333; }
+      .box   { font-size: 15px; font-weight: bold; fill: #1a1a1a; }
+      .small { font-size: 12.5px; fill: #333; }
+      .lbl   { font-size: 12.5px; fill: #222; }
+      .num   { font-size: 13px; font-weight: bold; fill: #fff; }
+      .line  { stroke: #444; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .dash  { stroke: #444; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arr); }
+    </style>
+  </defs>
+
+  <rect width="1400" height="1010" fill="#ffffff"/>
+  <text x="40" y="45" class="title">Software Factory – architecture</text>
+  <text x="40" y="70" class="small">GitHub holds the state, n8n decides what happens next, the runner executes, Claude Code does the work. Only the developer approves and merges.</text>
+
+  <!-- ===== Developer ===== -->
+  <rect x="40" y="330" width="180" height="150" rx="12" fill="#fff4d6" stroke="#c9a227" stroke-width="2"/>
+  <text x="130" y="365" class="box" text-anchor="middle">Developer (me)</text>
+  <text x="130" y="392" class="small" text-anchor="middle">writes rough ideas</text>
+  <text x="130" y="410" class="small" text-anchor="middle">answers questions</text>
+  <text x="130" y="428" class="small" text-anchor="middle">sets "Approved"</text>
+  <text x="130" y="446" class="small" text-anchor="middle">reviews &amp; merges PRs</text>
+
+  <!-- ===== GitHub ===== -->
+  <rect x="290" y="100" width="400" height="360" rx="14" fill="#eef3fb" stroke="#4a6fa5" stroke-width="2"/>
+  <text x="310" y="128" class="zone">GitHub (public repo)</text>
+  <rect x="315" y="145" width="350" height="92" rx="8" fill="#fff" stroke="#4a6fa5"/>
+  <text x="330" y="170" class="box">Issues + labels = states</text>
+  <text x="330" y="192" class="small">one issue per task, the label is its state</text>
+  <text x="330" y="210" class="small">spec, questions and errors as comments</text>
+  <text x="330" y="228" class="small">labels, not a Project board (n8n limitation)</text>
+  <rect x="315" y="250" width="350" height="72" rx="8" fill="#fff" stroke="#4a6fa5"/>
+  <text x="330" y="275" class="box">Pull requests</text>
+  <text x="330" y="297" class="small">branch issue-N, "Closes #N", agent summary</text>
+  <text x="330" y="314" class="small">merge closes the issue</text>
+  <rect x="315" y="335" width="350" height="105" rx="8" fill="#fff" stroke="#4a6fa5"/>
+  <text x="330" y="360" class="box">Repository (main)</text>
+  <text x="330" y="382" class="small">factory: n8n/workflows, runner/, scripts/, prompts/</text>
+  <text x="330" y="400" class="small">product: chess/, tests/</text>
+  <text x="330" y="418" class="small">CLAUDE.md = standing rules for the agent</text>
+
+  <!-- ===== n8n ===== -->
+  <rect x="290" y="520" width="400" height="330" rx="14" fill="#f3eefb" stroke="#7a52b3" stroke-width="2"/>
+  <text x="310" y="548" class="zone">n8n (Docker) – polls every 2 min</text>
+  <rect x="315" y="565" width="350" height="80" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="590" class="box">Refinement</text>
+  <text x="330" y="611" class="small">Ideas → Refining → prompt (Code node)</text>
+  <text x="330" y="629" class="small">→ /refine → post spec → Ready for approval</text>
+  <rect x="315" y="658" width="350" height="80" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="683" class="box">Start builds (Basic B)</text>
+  <text x="330" y="704" class="small">/status: runner free? → oldest Approved</text>
+  <text x="330" y="722" class="small">issue → /run</text>
+  <rect x="315" y="751" width="350" height="80" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="776" class="box">PR follow-up</text>
+  <text x="330" y="797" class="small">closed issue with "Your QA" (PR merged)</text>
+  <text x="330" y="815" class="small">→ Done</text>
+
+  <!-- ===== Mac host ===== -->
+  <rect x="770" y="100" width="600" height="750" rx="14" fill="#eef7ef" stroke="#3f8f4f" stroke-width="2"/>
+  <text x="790" y="128" class="zone">My Mac (host)</text>
+
+  <rect x="795" y="520" width="270" height="250" rx="8" fill="#fff" stroke="#3f8f4f"/>
+  <text x="810" y="545" class="box">Runner – runner/server.py</text>
+  <text x="810" y="566" class="small">Python HTTP server, port 8787</text>
+  <text x="810" y="584" class="small">header X-Factory-Token required</text>
+  <text x="810" y="610" class="small"><tspan font-weight="bold">/refine</tspan>  claude -p in an empty folder</text>
+  <text x="810" y="630" class="small"><tspan font-weight="bold">/run</tspan>  start a build, answer at once</text>
+  <text x="810" y="650" class="small"><tspan font-weight="bold">/status</tspan>  idle / running / finished</text>
+  <text x="810" y="676" class="small">one build at a time (409 if busy)</text>
+  <text x="810" y="694" class="small">stops builds after 30 min → Stuck</text>
+  <text x="810" y="712" class="small">removes ANTHROPIC_API_KEY so the</text>
+  <text x="810" y="730" class="small">Claude Pro subscription is used</text>
+
+  <rect x="1100" y="520" width="245" height="250" rx="8" fill="#fff" stroke="#3f8f4f"/>
+  <text x="1115" y="545" class="box">scripts/build-issue.sh</text>
+  <text x="1115" y="568" class="small">1. issue must be Approved</text>
+  <text x="1115" y="587" class="small">2. branch issue-N, label Building</text>
+  <text x="1115" y="606" class="small">3. claude -p with issue + spec</text>
+  <text x="1115" y="625" class="small">4. read last line STATUS:</text>
+  <text x="1125" y="647" class="small">DONE → commit, push, PR,</text>
+  <text x="1145" y="664" class="small">Your QA</text>
+  <text x="1125" y="684" class="small">QUESTION → comment,</text>
+  <text x="1145" y="701" class="small">Waiting for you</text>
+  <text x="1125" y="721" class="small">STUCK → comment, Stuck</text>
+  <text x="1115" y="752" class="small">(also run by hand = Basic A)</text>
+
+  <rect x="1100" y="160" width="245" height="200" rx="8" fill="#fff" stroke="#3f8f4f"/>
+  <text x="1115" y="185" class="box">Claude Code (claude -p)</text>
+  <text x="1115" y="207" class="small">coding agent, Claude Pro login</text>
+  <text x="1115" y="233" class="small">may only: edit files and run</text>
+  <text x="1115" y="251" class="small">python3, pytest, ls, cat,</text>
+  <text x="1115" y="269" class="small">git status, git diff</text>
+  <text x="1115" y="295" class="small">no commit, push or PR</text>
+  <text x="1115" y="313" class="small">follows CLAUDE.md: ask instead</text>
+  <text x="1115" y="331" class="small">of guessing, don't touch tests</text>
+
+  <rect x="795" y="160" width="270" height="200" rx="8" fill="#fff" stroke="#3f8f4f"/>
+  <text x="810" y="185" class="box">Local working copy</text>
+  <text x="810" y="207" class="small">git clone of the repo</text>
+  <text x="810" y="233" class="small">branch issue-N while building</text>
+  <text x="810" y="251" class="small">agent edits chess/ and tests/</text>
+  <text x="810" y="269" class="small">and runs python3 -m pytest -q</text>
+  <text x="810" y="295" class="small">logs in .factory/logs/</text>
+  <text x="810" y="313" class="small">(not committed)</text>
+
+  <!-- ===== Arrows ===== -->
+  <!-- developer -> github -->
+  <path d="M220,380 L288,380" class="line"/>
+  <circle cx="254" cy="364" r="11" fill="#c9a227"/><text x="254" y="368.5" class="num" text-anchor="middle">1</text>
+
+  <!-- n8n <-> github -->
+  <path d="M440,518 L440,462" class="line"/>
+  <path d="M540,462 L540,518" class="line"/>
+  <text x="452" y="487" class="lbl">read issues</text>
+  <text x="552" y="487" class="lbl">labels, comments</text>
+  <text x="552" y="503" class="lbl">(REST, GitHub token)</text>
+  <circle cx="420" cy="490" r="11" fill="#7a52b3"/><text x="420" y="494.5" class="num" text-anchor="middle">2</text>
+
+  <!-- n8n -> runner -->
+  <path d="M665,605 L793,605" class="line"/>
+  <text x="680" y="595" class="lbl">/refine</text>
+  <path d="M665,698 L793,650" class="line"/>
+  <text x="690" y="722" class="lbl">/status, /run</text>
+  <text x="800" y="798" class="lbl">n8n → runner: via host.docker.internal</text>
+  <text x="800" y="815" class="lbl">with header X-Factory-Token</text>
+  <circle cx="730" cy="630" r="11" fill="#7a52b3"/><text x="730" y="634.5" class="num" text-anchor="middle">3</text>
+
+  <!-- runner -> build script -->
+  <path d="M1065,640 L1098,640" class="line"/>
+  <circle cx="1082" cy="622" r="11" fill="#3f8f4f"/><text x="1082" y="626.5" class="num" text-anchor="middle">4</text>
+
+  <!-- runner (refine) -> claude -->
+  <path d="M1000,518 L1000,420 L1150,420 L1150,362" class="dash"/>
+  <text x="1005" y="440" class="lbl">refine prompt (empty folder)</text>
+
+  <!-- build script -> claude -->
+  <path d="M1250,518 L1250,362" class="line"/>
+  <circle cx="1268" cy="440" r="11" fill="#3f8f4f"/><text x="1268" y="444.5" class="num" text-anchor="middle">5</text>
+
+  <!-- claude -> working copy -->
+  <path d="M1098,260 L1067,260" class="line"/>
+  <text x="1070" y="250" class="lbl">edits</text>
+
+  <!-- build script -> github -->
+  <path d="M1345,700 L1385,700 L1385,146 L692,146" class="line"/>
+  <text x="950" y="140" class="lbl">git push, gh pr create, labels, comments (gh CLI)</text>
+  <circle cx="1385" cy="430" r="11" fill="#3f8f4f"/><text x="1385" y="434.5" class="num" text-anchor="middle">6</text>
+
+  <!-- ===== State strip ===== -->
+  <text x="40" y="925" class="zone">Issue states (labels)</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="40"  y="945" width="100" height="34" rx="17" fill="#c5def5"/><text x="90"  y="967">Ideas</text>
+    <rect x="165" y="945" width="110" height="34" rx="17" fill="#bfd4f2"/><text x="220" y="967">Refining</text>
+    <rect x="300" y="945" width="170" height="34" rx="17" fill="#fbca04"/><text x="385" y="967">Ready for approval</text>
+    <rect x="495" y="945" width="120" height="34" rx="17" fill="#0e8a16"/><text x="555" y="967" fill="#fff">Approved</text>
+    <rect x="640" y="945" width="110" height="34" rx="17" fill="#1d76db"/><text x="695" y="967" fill="#fff">Building</text>
+    <rect x="775" y="945" width="110" height="34" rx="17" fill="#5319e7"/><text x="830" y="967" fill="#fff">Your QA</text>
+    <rect x="910" y="945" width="90"  height="34" rx="17" fill="#000"/><text x="955" y="967" fill="#fff">Done</text>
+    <rect x="1050" y="945" width="150" height="34" rx="17" fill="#d93f0b"/><text x="1125" y="967" fill="#fff">Waiting for you</text>
+    <rect x="1220" y="945" width="90" height="34" rx="17" fill="#b60205"/><text x="1265" y="967" fill="#fff">Stuck</text>
+  </g>
+  <g stroke="#444" stroke-width="1.6" marker-end="url(#arr)">
+    <line x1="140" y1="962" x2="163" y2="962"/><line x1="275" y1="962" x2="298" y2="962"/>
+    <line x1="470" y1="962" x2="493" y2="962"/><line x1="615" y1="962" x2="638" y2="962"/>
+    <line x1="750" y1="962" x2="773" y2="962"/><line x1="885" y1="962" x2="908" y2="962"/>
+  </g>
+  <text x="1050" y="1000" class="small">both from Building; back to Approved when resolved</text>
+</svg>
