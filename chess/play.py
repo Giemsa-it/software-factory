@@ -3,6 +3,19 @@ from chess.board import render_board_with_coordinates
 from chess.game import Game
 from chess.move import MoveError
 
+HELP_EXAMPLE = "e2 e4"
+HELP_TEXT = (
+    "How to write a move: type two squares separated by one space,\n"
+    "first the square to move from, then the square to move to.\n"
+    "A square is a file a-h followed by a rank 1-8.\n"
+    f"Example: {HELP_EXAMPLE} moves the piece on e2 to e4."
+)
+
+
+def is_help(command):
+    """Return True if command is 'help', ignoring letter case and surrounding whitespace."""
+    return command.strip().lower() == "help"
+
 
 def render(board):
     """Return board with ranks 8-1 on the left and files a-h below it."""
@@ -24,6 +37,9 @@ def play(read=input, write=print):
             return
         if command == "quit":
             return
+        if is_help(command):
+            write(HELP_TEXT)
+            continue
         try:
             game.move(command)
         except MoveError as error:
