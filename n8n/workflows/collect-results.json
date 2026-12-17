@@ -1,0 +1,191 @@
+{
+  "name": "Factory - Collect runner results (failures -> Stuck)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "every-2-minutes"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "http://host.docker.internal:8787/collect",
+        "options": {}
+      },
+      "name": "Collect result from runner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "collect-result-from-runner",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Runner token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.new === true && ($json.state === 'timeout' || $json.exit_code !== 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "New result that failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "new-result-that-failed"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $json.issue }}/comments",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "body",
+              "value": "={{ '🏭 Runner result: ' + ($json.state === 'timeout' ? 'the agent ran for more than 30 minutes and was stopped.' : 'the build failed (exit code ' + $json.exit_code + ').') + '\\n\\nLast output:\\n```\\n' + $json.output.split('\\n').slice(-20).join('\\n') + '\\n```\\n\\n_Fix the cause, then set `Approved` to retry - or close the issue to drop it._' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Report on the issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "report-on-the-issue",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $('Collect result from runner').item.json.issue }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\": [\"Stuck\"]}",
+        "options": {}
+      },
+      "name": "Set label: Stuck",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "set-label-stuck",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Collect result from runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect result from runner": {
+      "main": [
+        [
+          {
+            "node": "New result that failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New result that failed?": {
+      "main": [
+        [
+          {
+            "node": "Report on the issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Report on the issue": {
+      "main": [
+        [
+          {
+            "node": "Set label: Stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

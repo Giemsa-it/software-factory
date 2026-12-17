@@ -45,6 +45,26 @@ Used as raw material for the report's evaluation and reflection sections.
 |---|---|---|---|
 | #11 | Player may only move own pieces (the bug found in review of #6) | #12 | First fully automatic run: I only set `Approved`, n8n started the runner, the agent built it. First attempt did nothing for ~15 min because the new workflow was not published – an unpublished workflow fails silently. Then DONE. Only `chess/game.py` + a new test file changed. 93 tests. |
 
+## Closing the gaps against the checklist (17 Dec)
+A check against the project checklist found three missing Basic B / flow requirements, plus the
+first part of Advanced that was cheap to add:
+- **Comment router** (new workflow): my newest comment moves a task – `Ready for approval` →
+  `Ideas` (new refinement round), `Waiting for you` → `Approved`, `Your QA` → `Approved`.
+  Only comments by the task's author count; factory comments (starting with `## 🤖` or `🏭`)
+  are ignored, because the factory posts with my token too.
+- **Collect results** (new workflow) + runner `POST /collect`: each finished build is handed to
+  n8n once. A crash (exit code ≠ 0) or a timeout → comment with the last output + `Stuck`.
+  The runner no longer writes to GitHub itself.
+- **Only my tasks**: the build script stops unless the issue author is the account the factory
+  runs as.
+- **Advanced, part 1**: the build script no longer trusts "DONE". It checks that files changed,
+  runs `python3 -m pytest -q` itself (fail → `Stuck`), puts the real test output in the PR, and
+  adds `Flagged` + a warning to the PR if existing tests or `.github/` changed.
+- **Review feedback on the same branch**: if `issue-N` already exists, the agent continues on it
+  and the open PR gets a new comment instead of a new PR.
+- Bug found while testing: if the agent wrote only the STATUS line, `grep -v` found nothing and
+  `set -o pipefail` stopped the script. Fixed with `|| true`.
+
 ## Lessons
 - "Ask instead of guessing" and "don't touch tests" worked: 3 relevant questions, the agent never
   changed a test without permission.

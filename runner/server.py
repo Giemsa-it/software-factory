@@ -7,10 +7,13 @@ Endpoints (all except /health need the header X-Factory-Token):
   POST /refine   {"prompt": "..."} -> {"output": ...} AI step: run the prompt through Claude
   POST /run      {"issue": 7}      -> 202 started     Basic B: build an issue in the background
   GET  /status   -> {"state": ..., "issue": ...}      what is the runner doing right now?
+  POST /collect  -> {"new": true, ...the last build}  n8n collects a finished build's result
+                                                     (each result is handed out only once)
 
 /run answers immediately and builds in the background, so n8n doesn't have to wait.
 Only ONE build runs at a time: if the runner is busy, /run answers 409.
-A build that takes longer than 30 minutes is stopped and the issue is marked Stuck.
+A build that takes longer than 30 minutes is stopped. n8n's "Collect results"
+workflow then reports it on the issue and marks it Stuck.
 
 Start it from the repo root:
     export FACTORY_TOKEN="a-long-random-string"
@@ -39,8 +42,9 @@ BUILD_TIMEOUT_SECONDS = 30 * 60
 
 # ----- The current (or last) build ------------------------------------------
 # state is one of: "idle", "running", "finished", "timeout"
+# collected: has n8n already picked up this result?
 job = {"state": "idle", "issue": None, "started": None, "finished": None,
-       "exit_code": None, "output": ""}
+       "exit_code": None, "output": "", "collected": True}
 job_lock = threading.Lock()
 
 
@@ -72,17 +76,11 @@ def refine(prompt):
 
 # ----- Basic B: building an issue ---------------------------------------------
 
-def mark_stuck_after_timeout(issue):
-    """The agent ran too long: tell GitHub, and clean up the half-finished work."""
-    def run(*cmd):
+def clean_up_after_timeout():
+    """The agent ran too long: throw away the half-finished work, back to main.
+    (n8n reports the timeout on the issue when it collects the result.)"""
+    for cmd in (["git", "checkout", "--", "."], ["git", "clean", "-fd"], ["git", "checkout", "main"]):
         subprocess.run(cmd, cwd=REPO_DIR, capture_output=True, text=True)
-
-    run("gh", "issue", "comment", str(issue), "--body",
-        f"🏭 The agent ran for more than {BUILD_TIMEOUT_SECONDS // 60} minutes and was stopped.")
-    run("gh", "issue", "edit", str(issue), "--remove-label", "Building", "--add-label", "Stuck")
-    run("git", "checkout", "--", ".")
-    run("git", "clean", "-fd")
-    run("git", "checkout", "main")
 
 
 def build_in_background(issue):
@@ -100,7 +98,7 @@ def build_in_background(issue):
         os.killpg(process.pid, signal.SIGTERM)   # stop the script AND claude
         output, _ = process.communicate()
         state = "timeout"
-        mark_stuck_after_timeout(issue)
+        clean_up_after_timeout()
 
     with job_lock:
         job.update(state=state, finished=now(), exit_code=process.returncode,
@@ -114,10 +112,19 @@ def start_build(issue):
         if job["state"] == "running":
             return False
         job.update(state="running", issue=issue, started=now(), finished=None,
-                   exit_code=None, output="")
+                   exit_code=None, output="", collected=False)
     threading.Thread(target=build_in_background, args=(issue,), daemon=True).start()
     print(f"[runner] started build of issue #{issue}")
     return True
+
+
+def collect_result():
+    """Hand out the last build's result - but only once, so n8n reports it once."""
+    with job_lock:
+        is_new = job["state"] in ("finished", "timeout") and not job["collected"]
+        if is_new:
+            job["collected"] = True
+        return {"new": is_new, **job}
 
 
 # ----- HTTP ---------------------------------------------------------------------
@@ -171,6 +178,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(504, {"error": "claude timed out"})
             except RuntimeError as error:
                 self.send_json(500, {"error": "claude failed", "stderr": str(error)})
+
+        elif self.path == "/collect":
+            self.send_json(200, collect_result())
 
         elif self.path == "/run":
             issue = data.get("issue")

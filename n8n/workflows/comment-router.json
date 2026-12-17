@@ -1,0 +1,300 @@
+{
+  "name": "Factory - Comment router (my comment moves the task)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "every-2-minutes"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "https://api.github.com/repos/Giemsa-it/software-factory/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Get open issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "get-open-issues",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Which issues wait for a comment from me, and where does my comment send them?\nconst routes = {\n  'Ready for approval': 'Ideas',     // send the spec back for a new refinement round\n  'Waiting for you':    'Approved',  // my answer -> the agent restarts with it\n  'Your QA':            'Approved',  // review feedback -> the agent continues on its branch\n};\n\nconst tasks = [];\nfor (const item of $input.all()) {\n  const issue = item.json;\n  if (issue.pull_request) continue;                       // the issues list also contains PRs\n  const label = issue.labels.map(l => l.name).find(name => routes[name]);\n  if (!label) continue;\n  tasks.push({ json: { number: issue.number, author: issue.user.login, from: label, to: routes[label] } });\n}\nreturn tasks;\n"
+      },
+      "name": "Find tasks waiting for my comment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "find-tasks-waiting-for-my-comment"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $json.number }}/comments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "name": "Get comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "get-comments",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Move the task only if the NEWEST comment is mine - not the factory's, not anyone else's.\nconst task = $('Find tasks waiting for my comment').item.json;\nconst comments = $json.body || [];\nconst last = comments[comments.length - 1];\n\n// The factory posts with my token too, so its comments are recognised by how they start.\nconst isFactoryComment = text => text.startsWith('## 🤖') || text.startsWith('🏭');\n\nconst move = Boolean(last)\n  && last.user.login === task.author        // only the task's author (me), never strangers\n  && !isFactoryComment(last.body.trim());\n\nreturn { json: { ...task, move } };\n"
+      },
+      "name": "Is the newest comment mine?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "is-the-newest-comment-mine"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.move }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Move it?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "move-it"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $json.number }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: [$json.to] }) }}",
+        "options": {}
+      },
+      "name": "Set the new label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "set-the-new-label",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Giemsa-it/software-factory/issues/{{ $('Move it?').item.json.number }}/comments",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "body",
+              "value": "={{ '🏭 Your comment moved the task from `' + $('Move it?').item.json.from + '` to `' + $('Move it?').item.json.to + '`.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Note it on the issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "id": "note-it-on-the-issue",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get open issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open issues": {
+      "main": [
+        [
+          {
+            "node": "Find tasks waiting for my comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find tasks waiting for my comment": {
+      "main": [
+        [
+          {
+            "node": "Get comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments": {
+      "main": [
+        [
+          {
+            "node": "Is the newest comment mine?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the newest comment mine?": {
+      "main": [
+        [
+          {
+            "node": "Move it?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move it?": {
+      "main": [
+        [
+          {
+            "node": "Set the new label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Set the new label": {
+      "main": [
+        [
+          {
+            "node": "Note it on the issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
