@@ -65,6 +65,14 @@ first part of Advanced that was cheap to add:
 - Bug found while testing: if the agent wrote only the STATUS line, `grep -v` found nothing and
   `set -o pipefail` stopped the script. Fixed with `|| true`.
 
+### Full-flow run (17 Dec)
+| Issue | Task | PR | What happened |
+|---|---|---|---|
+| #13 | `help` command | #14 | First spec had 5 open questions and guessed the move format (it could not see the code). My comment → Comment router sent it back → new spec with no open questions and 13 checkable criteria. I set `Approved`; built automatically; the factory ran the tests itself (121 passed) and put the result in the PR; no tests changed, so not Flagged. My review comment on the issue → `Approved` → the agent continued on the same branch, same PR got a new comment (123 passed). Merged → `Done`. |
+
+Observation: the spec comment's footer still says "move the label back to Ideas" – outdated now that
+the router moves tasks.
+
 ## Lessons
 - "Ask instead of guessing" and "don't touch tests" worked: 3 relevant questions, the agent never
   changed a test without permission.

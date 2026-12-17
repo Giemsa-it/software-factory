@@ -46,20 +46,23 @@
   <text x="330" y="418" class="small">CLAUDE.md = standing rules for the agent</text>
 
   <!-- ===== n8n ===== -->
-  <rect x="290" y="520" width="400" height="330" rx="14" fill="#f3eefb" stroke="#7a52b3" stroke-width="2"/>
-  <text x="310" y="548" class="zone">n8n (Docker) – polls every 2 min</text>
-  <rect x="315" y="565" width="350" height="80" rx="8" fill="#fff" stroke="#7a52b3"/>
-  <text x="330" y="590" class="box">Refinement</text>
-  <text x="330" y="611" class="small">Ideas → Refining → prompt (Code node)</text>
-  <text x="330" y="629" class="small">→ /refine → post spec → Ready for approval</text>
-  <rect x="315" y="658" width="350" height="80" rx="8" fill="#fff" stroke="#7a52b3"/>
-  <text x="330" y="683" class="box">Start builds (Basic B)</text>
-  <text x="330" y="704" class="small">/status: runner free? → oldest Approved</text>
-  <text x="330" y="722" class="small">issue → /run</text>
-  <rect x="315" y="751" width="350" height="80" rx="8" fill="#fff" stroke="#7a52b3"/>
-  <text x="330" y="776" class="box">PR follow-up</text>
-  <text x="330" y="797" class="small">closed issue with "Your QA" (PR merged)</text>
-  <text x="330" y="815" class="small">→ Done</text>
+  <rect x="290" y="520" width="400" height="345" rx="14" fill="#f3eefb" stroke="#7a52b3" stroke-width="2"/>
+  <text x="310" y="548" class="zone">n8n (Docker) – 5 polling workflows</text>
+  <rect x="315" y="562" width="350" height="52" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="584" class="box">Refinement</text>
+  <text x="330" y="604" class="small">Ideas → spec via /refine → Ready for approval</text>
+  <rect x="315" y="622" width="350" height="52" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="644" class="box">Start builds</text>
+  <text x="330" y="664" class="small">runner free? → oldest Approved → /run</text>
+  <rect x="315" y="682" width="350" height="52" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="704" class="box">Collect results</text>
+  <text x="330" y="724" class="small">/collect: build failed or timed out → Stuck</text>
+  <rect x="315" y="742" width="350" height="52" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="764" class="box">Comment router</text>
+  <text x="330" y="784" class="small">my comment → back to refinement / Approved</text>
+  <rect x="315" y="802" width="350" height="52" rx="8" fill="#fff" stroke="#7a52b3"/>
+  <text x="330" y="824" class="box">PR follow-up</text>
+  <text x="330" y="844" class="small">merged PR closes the issue → Done</text>
 
   <!-- ===== Mac host ===== -->
   <rect x="770" y="100" width="600" height="750" rx="14" fill="#eef7ef" stroke="#3f8f4f" stroke-width="2"/>
@@ -72,23 +75,25 @@
   <text x="810" y="610" class="small"><tspan font-weight="bold">/refine</tspan>  claude -p in an empty folder</text>
   <text x="810" y="630" class="small"><tspan font-weight="bold">/run</tspan>  start a build, answer at once</text>
   <text x="810" y="650" class="small"><tspan font-weight="bold">/status</tspan>  idle / running / finished</text>
-  <text x="810" y="676" class="small">one build at a time (409 if busy)</text>
-  <text x="810" y="694" class="small">stops builds after 30 min → Stuck</text>
-  <text x="810" y="712" class="small">removes ANTHROPIC_API_KEY so the</text>
-  <text x="810" y="730" class="small">Claude Pro subscription is used</text>
+  <text x="810" y="670" class="small"><tspan font-weight="bold">/collect</tspan>  last result, handed out once</text>
+  <text x="810" y="696" class="small">one build at a time (409 if busy)</text>
+  <text x="810" y="714" class="small">stops builds after 30 min</text>
+  <text x="810" y="732" class="small">removes ANTHROPIC_API_KEY so the</text>
+  <text x="810" y="750" class="small">Claude Pro subscription is used</text>
 
   <rect x="1100" y="520" width="245" height="250" rx="8" fill="#fff" stroke="#3f8f4f"/>
   <text x="1115" y="545" class="box">scripts/build-issue.sh</text>
-  <text x="1115" y="568" class="small">1. issue must be Approved</text>
-  <text x="1115" y="587" class="small">2. branch issue-N, label Building</text>
-  <text x="1115" y="606" class="small">3. claude -p with issue + spec</text>
-  <text x="1115" y="625" class="small">4. read last line STATUS:</text>
-  <text x="1125" y="647" class="small">DONE → commit, push, PR,</text>
-  <text x="1145" y="664" class="small">Your QA</text>
-  <text x="1125" y="684" class="small">QUESTION → comment,</text>
-  <text x="1145" y="701" class="small">Waiting for you</text>
-  <text x="1125" y="721" class="small">STUCK → comment, Stuck</text>
-  <text x="1115" y="752" class="small">(also run by hand = Basic A)</text>
+  <text x="1115" y="566" class="small">1. Approved, and written by me?</text>
+  <text x="1115" y="585" class="small">2. branch issue-N, label Building</text>
+  <text x="1115" y="604" class="small">3. claude -p with issue + spec</text>
+  <text x="1115" y="623" class="small">4. read last line STATUS:</text>
+  <text x="1125" y="643" class="small">QUESTION → Waiting for you</text>
+  <text x="1125" y="662" class="small">STUCK → Stuck</text>
+  <text x="1125" y="681" class="small">DONE → I run the tests myself</text>
+  <text x="1145" y="699" class="small">fail → Stuck</text>
+  <text x="1145" y="717" class="small">tests changed → Flagged</text>
+  <text x="1145" y="735" class="small">push, PR, Your QA</text>
+  <text x="1115" y="758" class="small">(also run by hand = Basic A)</text>
 
   <rect x="1100" y="160" width="245" height="200" rx="8" fill="#fff" stroke="#3f8f4f"/>
   <text x="1115" y="185" class="box">Claude Code (claude -p)</text>
@@ -123,13 +128,15 @@
   <circle cx="420" cy="490" r="11" fill="#7a52b3"/><text x="420" y="494.5" class="num" text-anchor="middle">2</text>
 
   <!-- n8n -> runner -->
-  <path d="M665,605 L793,605" class="line"/>
-  <text x="680" y="595" class="lbl">/refine</text>
-  <path d="M665,698 L793,650" class="line"/>
-  <text x="690" y="722" class="lbl">/status, /run</text>
+  <path d="M665,588 L793,588" class="line"/>
+  <text x="690" y="580" class="lbl">/refine</text>
+  <path d="M665,648 L793,640" class="line"/>
+  <path d="M665,708 L793,690" class="line"/>
+  <text x="690" y="636" class="lbl">/status, /run</text>
+  <text x="690" y="724" class="lbl">/collect</text>
   <text x="800" y="798" class="lbl">n8n → runner: via host.docker.internal</text>
   <text x="800" y="815" class="lbl">with header X-Factory-Token</text>
-  <circle cx="730" cy="630" r="11" fill="#7a52b3"/><text x="730" y="634.5" class="num" text-anchor="middle">3</text>
+  <circle cx="740" cy="612" r="11" fill="#7a52b3"/><text x="740" y="616.5" class="num" text-anchor="middle">3</text>
 
   <!-- runner -> build script -->
   <path d="M1065,640 L1098,640" class="line"/>
