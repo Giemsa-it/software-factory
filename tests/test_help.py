@@ -97,3 +97,20 @@ def test_help_text_describes_format_in_english():
 @pytest.mark.parametrize("word", ["castling", "promotion", "en passant"])
 def test_help_text_does_not_mention_special_moves(word):
     assert word not in HELP_TEXT.lower()
+
+
+def test_help_text_mentions_quit():
+    assert "quit" in HELP_TEXT
+    assert "stop" in HELP_TEXT.lower()
+
+
+def test_quit_named_in_guide_stops_game():
+    inputs = iter(["help", "quit", "e2 e4"])
+    reads = []
+
+    def read(prompt):
+        reads.append(prompt)
+        return next(inputs)
+
+    play(read=read, write=lambda *args: None)
+    assert len(reads) == 2

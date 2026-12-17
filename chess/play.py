@@ -4,11 +4,13 @@ from chess.game import Game
 from chess.move import MoveError
 
 HELP_EXAMPLE = "e2 e4"
+QUIT_COMMAND = "quit"
 HELP_TEXT = (
     "How to write a move: type two squares separated by one space,\n"
     "first the square to move from, then the square to move to.\n"
     "A square is a file a-h followed by a rank 1-8.\n"
-    f"Example: {HELP_EXAMPLE} moves the piece on e2 to e4."
+    f"Example: {HELP_EXAMPLE} moves the piece on e2 to e4.\n"
+    f"Type {QUIT_COMMAND} to stop the game."
 )
 
 
@@ -35,7 +37,7 @@ def play(read=input, write=print):
             command = read("Move (e.g. e2 e4, 'quit' to stop): ")
         except EOFError:
             return
-        if command == "quit":
+        if command == QUIT_COMMAND:
             return
         if is_help(command):
             write(HELP_TEXT)
